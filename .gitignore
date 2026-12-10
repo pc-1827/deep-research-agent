@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- deep-research-agent ---
+node_modules/
+.fastembed_cache/
+reports/
+!frontend/src/lib/
