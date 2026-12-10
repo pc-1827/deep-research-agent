@@ -1,0 +1,70 @@
+# Local stack: Postgres+pgvector, migrations, API, worker, and the Vite dev UI.
+#   cp .env.example .env   # add GEMINI_API_KEY and EXA_API_KEY
+#   docker compose up --build
+x-backend: &backend
+  build: ./backend
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+psycopg://dra:dra@db:5432/dra
+    FASTEMBED_CACHE_DIR: /cache/fastembed
+    CORS_ORIGINS: http://localhost:5173
+  volumes:
+    - ./.fastembed_cache:/cache/fastembed  # local embedding/rerank models (downloaded once)
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: dra
+      POSTGRES_PASSWORD: dra
+      POSTGRES_DB: dra
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dra -d dra"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    ports:
+      - "${API_PORT:-8000}:8000"  # set API_PORT if 8000 is taken on your machine
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker.main"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    command: ["sh", "-c", "npm ci && npx vite --host 0.0.0.0 --port 5173"]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
