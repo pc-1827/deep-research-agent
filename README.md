@@ -1,17 +1,16 @@
 # Deep Research Agent
 
-A zero-cost, multi-agent deep-research system. You describe a topic. A planner agent asks
+A multi-agent deep-research system. You describe a topic. A planner agent asks
 clarifying questions and drafts a plan you can edit. Then a team of agents searches the web, builds a
 vector knowledge base, finds its own gaps, and writes a cited report while you watch live.
 
-Inspired by [Apollo](https://github.com/manasseh-zw/apollo) (see [docs/apollo-reference-analysis.md](docs/apollo-reference-analysis.md)),
-rebuilt in Python. The full design is in [docs/PLAN.md](docs/PLAN.md).
+The full design is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Demo
 
 ![Demo: planner chat, live multi-agent research, cited report](docs/demo.gif)
 
-A real quick-depth run on the Gemini free tier, sped up. Full-resolution video: [docs/demo.mp4](docs/demo.mp4).
+A real quick-depth run, sped up. Full-resolution video: [docs/demo.mp4](docs/demo.mp4).
 
 ## Architecture
 
@@ -20,9 +19,9 @@ A real quick-depth run on the Gemini free tier, sped up. Full-resolution video: 
 | | |
 |---|---|
 | Agents / orchestration | **LangGraph**: planner graph with human-in-the-loop `interrupt()`, research graph with parallel `Send` fan-out, a self-reflective analyst loop, and a Postgres checkpointer (runs survive restarts) |
-| LLM | **Gemini free tier** through `langchain-google-genai`. A quota-aware router handles fallback chains, an RPM limiter, a persisted daily counter, and pause/resume when quota is exhausted |
-| Search | **Exa** (free credits): full page text, cached in Postgres, with a search budget per run |
-| Embeddings / rerank | **fastembed**, local and on CPU: `BAAI/bge-small-en-v1.5` (384-d) and the `ms-marco-MiniLM` cross-encoder. Free, unlimited, and uses no Gemini quota |
+| LLM | **Gemini** through `langchain-google-genai`. A quota-aware router handles fallback chains, an RPM limiter, a persisted daily counter, and pause/resume when quota is exhausted |
+| Search | **Exa**: full page text, cached in Postgres, with a search budget per run |
+| Embeddings / rerank | **fastembed**, local and on CPU: `BAAI/bge-small-en-v1.5` (384-d) and the `ms-marco-MiniLM` cross-encoder. Embeddings never count against the LLM quota |
 | RAG | **Postgres + pgvector**: HNSW cosine plus full-text search, fused with Reciprocal Rank Fusion, then cross-encoder reranking |
 | API / realtime | FastAPI, with SSE backed by stored events and `LISTEN/NOTIFY` (refreshing the page replays the feed) |
 | UI | React + Vite + TanStack Router/Query + Tailwind |
@@ -90,7 +89,7 @@ The sidebar lists every model configured in `.env`. Which one answers a given ca
 
 So on a fresh day, smart steps run on `gemini-3.6-flash`. After its 20 daily requests (about 1.5 standard runs), they move to `gemini-3.8-flash`, then to the flash-lite models, which keeps runs going at lower quality. The model each call actually used is counted in `llm_usage`, and `uv run python -m app.cli usage` prints it.
 
-## Free-tier notes
-- Gemini free-tier limits differ by model and account and change often. Put your real numbers in `LLM_LIMITS`. The router keeps under them and falls back to the next model in the chain. When everything is exhausted, the run pauses as **Paused (quota)** and resumes automatically after `QUOTA_RETRY_MINUTES`, or when you click *Resume now*. It continues from the last checkpoint.
-- Exa results are cached, so resumes and reruns of the same query cost no credits.
+## Quotas and limits
+- Gemini rate limits differ by model and account and change often. Put your real numbers in `LLM_LIMITS`. The router keeps under them and falls back to the next model in the chain. When everything is exhausted, the run pauses as **Paused (quota)** and resumes automatically after `QUOTA_RETRY_MINUTES`, or when you click *Resume now*. It continues from the last checkpoint.
+- Exa results are cached, so resumes and reruns of the same query make no new search requests.
 - `GET /api/usage` (shown in the sidebar) reports today's request count for each model.

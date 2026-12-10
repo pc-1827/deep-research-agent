@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 940" width="1400" height="940" font-family="Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#52525b"/>
+    </marker>
+    <marker id="arrI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4f46e5"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #d4d4d8; stroke-width: 1.5; }
+      .h { font-size: 17px; font-weight: 700; fill: #18181b; }
+      .t { font-size: 13px; fill: #3f3f46; }
+      .s { font-size: 12px; fill: #71717a; }
+      .lbl { font-size: 12px; fill: #52525b; font-weight: 600; }
+      .node { stroke-width: 1.5; }
+      .nt { font-size: 14px; font-weight: 700; fill: #18181b; text-anchor: middle; }
+      .ns { font-size: 11px; fill: #52525b; text-anchor: middle; }
+      .edge { stroke: #52525b; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .edgeI { stroke: #4f46e5; stroke-width: 1.8; fill: none; marker-end: url(#arrI); }
+      .dash { stroke-dasharray: 5 4; }
+      .tbl { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="1400" height="940" fill="#fafafa"/>
+  <text x="40" y="44" font-size="26" font-weight="800" fill="#18181b">Deep Research Agent: architecture</text>
+  <text x="40" y="68" class="s">Multi-agent LangGraph system · Gemini · Exa search · local embeddings · Postgres + pgvector RAG</text>
+
+  <!-- ============ Browser ============ -->
+  <rect x="40" y="95" width="290" height="150" rx="14" class="box"/>
+  <text x="60" y="124" class="h">React UI (Vite)</text>
+  <text x="60" y="150" class="t">• Planner chat + editable plan</text>
+  <text x="60" y="172" class="t">• Live timeline, feed, agent log</text>
+  <text x="60" y="194" class="t">• Cited report · PDF / Markdown</text>
+  <text x="60" y="216" class="t">• Per-model usage meters</text>
+  <text x="60" y="236" class="s">EventSource auto-reconnect + replay</text>
+
+  <!-- ============ API ============ -->
+  <rect x="40" y="300" width="290" height="190" rx="14" class="box"/>
+  <text x="60" y="329" class="h">FastAPI</text>
+  <text x="60" y="352" class="s">REST · SSE (/research/{id}/events)</text>
+  <text x="60" y="378" class="lbl">Planner graph (human-in-the-loop)</text>
+  <rect x="60" y="388" width="250" height="88" rx="8" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="72" y="408" class="t">clarify (LLM) → ⏸ you answer</text>
+  <text x="72" y="428" class="t">→ draft plan (LLM)</text>
+  <text x="72" y="448" class="t">→ ⏸ edit / revise / approve</text>
+  <text x="72" y="468" class="t">→ create research job</text>
+
+  <path d="M185,245 L185,298" class="edge" marker-start="url(#arr)"/>
+  <text x="195" y="276" class="lbl">REST + SSE</text>
+
+  <!-- ============ Worker / research graph ============ -->
+  <rect x="370" y="95" width="670" height="395" rx="14" class="box"/>
+  <text x="390" y="124" class="h">Worker: research graph (LangGraph)</text>
+  <text x="390" y="145" class="s">deterministic routing · parallel Send fan-out · checkpointed after every step (resumable)</text>
+
+  <!-- row A -->
+  <rect x="390" y="200" width="100" height="60" rx="10" fill="#f4f4f5" stroke="#a1a1aa" class="node"/>
+  <text x="440" y="235" class="nt">prepare</text>
+
+  <rect x="525" y="188" width="210" height="84" rx="10" fill="#e0f2fe" stroke="#0284c7" class="node"/>
+  <rect x="531" y="194" width="210" height="84" rx="10" fill="none" stroke="#0284c7" stroke-opacity="0.35"/>
+  <text x="635" y="214" class="nt">Researcher × N</text>
+  <text x="635" y="232" class="ns">1 per question, in parallel</text>
+  <text x="635" y="248" class="ns">queries → Exa → chunk + embed</text>
+  <text x="635" y="264" class="ns">→ hybrid retrieve → cited notes</text>
+
+  <rect x="800" y="188" width="210" height="84" rx="10" fill="#ede9fe" stroke="#7c3aed" class="node"/>
+  <text x="905" y="214" class="nt">Analyst</text>
+  <text x="905" y="232" class="ns">self-reflective / agentic RAG</text>
+  <text x="905" y="248" class="ns">tool: search_knowledge_base</text>
+  <text x="905" y="264" class="ns">→ Critique (coverage, gaps)</text>
+
+  <path d="M490,230 L523,230" class="edge"/>
+  <path d="M741,230 L798,230" class="edge"/>
+  <path d="M850,274 C850,318 640,318 640,282" class="edgeI dash"/>
+  <text x="745" y="332" font-size="12" fill="#4f46e5" font-weight="600" text-anchor="middle">gap questions (≤2 / loop, bounded by depth)</text>
+
+  <!-- row B -->
+  <rect x="800" y="360" width="210" height="70" rx="10" fill="#fef3c7" stroke="#d97706" class="node"/>
+  <text x="905" y="389" class="nt">Outliner</text>
+  <text x="905" y="407" class="ns">report sections + retrieval queries</text>
+
+  <rect x="580" y="352" width="160" height="78" rx="10" fill="#d1fae5" stroke="#059669" class="node"/>
+  <rect x="586" y="358" width="160" height="78" rx="10" fill="none" stroke="#059669" stroke-opacity="0.35"/>
+  <text x="660" y="384" class="nt">Writer × K</text>
+  <text x="660" y="402" class="ns">1 per section, parallel</text>
+  <text x="660" y="418" class="ns">retrieve + rerank → write</text>
+
+  <rect x="415" y="360" width="140" height="70" rx="10" fill="#ffe4e6" stroke="#e11d48" class="node"/>
+  <text x="485" y="389" class="nt">Editor</text>
+  <text x="485" y="407" class="ns">summary, intro,</text>
+  <text x="485" y="421" class="ns">findings, conclusion</text>
+
+  <rect x="415" y="445" width="140" height="34" rx="8" fill="#f4f4f5" stroke="#a1a1aa" class="node"/>
+  <text x="485" y="467" class="ns" font-weight="700">finalize · citations</text>
+
+  <path d="M905,274 L905,358" class="edge"/>
+  <text x="915" y="320" class="lbl">no gaps / loop limit</text>
+  <path d="M798,395 L748,395" class="edge"/>
+  <path d="M578,395 L557,395" class="edge"/>
+  <path d="M485,430 L485,443" class="edge"/>
+
+  <!-- ============ External services ============ -->
+  <rect x="1080" y="95" width="280" height="190" rx="14" class="box"/>
+  <text x="1100" y="124" class="h">Gemini</text>
+  <text x="1100" y="146" class="lbl">Quota-aware LLM router</text>
+  <text x="1100" y="168" class="t">fast: 3.5 → 3.1 flash-lite</text>
+  <text x="1100" y="188" class="t">smart: 3.6 → 3.8 flash → lite</text>
+  <text x="1100" y="210" class="s">• RPM limiter per model</text>
+  <text x="1100" y="228" class="s">• daily RPD counted in Postgres</text>
+  <text x="1100" y="246" class="s">• 429/timeout/404 → retry or fall back</text>
+  <text x="1100" y="264" class="s">• all exhausted → pause, resume later</text>
+
+  <rect x="1080" y="305" width="280" height="80" rx="14" class="box"/>
+  <text x="1100" y="334" class="h">Exa search</text>
+  <text x="1100" y="356" class="t">full page text · per-run budget</text>
+  <text x="1100" y="374" class="s">responses cached in Postgres</text>
+
+  <rect x="1080" y="405" width="280" height="85" rx="14" class="box"/>
+  <text x="1100" y="434" class="h">fastembed (local CPU)</text>
+  <text x="1100" y="456" class="t">bge-small-en-v1.5 · 384-d vectors</text>
+  <text x="1100" y="476" class="t">MiniLM cross-encoder reranker</text>
+
+  <path d="M1040,190 L1078,190" class="edge"/>
+  <path d="M1040,345 L1078,345" class="edge"/>
+  <path d="M1040,447 L1078,447" class="edge"/>
+
+  <!-- ============ Postgres ============ -->
+  <rect x="40" y="545" width="1320" height="330" rx="16" fill="#ffffff" stroke="#6366f1" stroke-width="2"/>
+  <text x="62" y="577" class="h">PostgreSQL 17 + pgvector (one database for everything)</text>
+
+  <rect x="62" y="600" width="300" height="110" rx="10" class="tbl"/>
+  <text x="78" y="625" class="lbl">research: the job queue</text>
+  <text x="78" y="647" class="t">queued → running → completed</text>
+  <text x="78" y="667" class="t">paused_quota · failed (+ resume)</text>
+  <text x="78" y="689" class="s">claim with FOR UPDATE SKIP LOCKED;</text>
+  <text x="78" y="704" class="s">stale heartbeat → reclaimed &amp; resumed</text>
+
+  <rect x="382" y="600" width="300" height="110" rx="10" class="tbl"/>
+  <text x="398" y="625" class="lbl">LangGraph checkpoints</text>
+  <text x="398" y="647" class="t">planner sessions + research runs</text>
+  <text x="398" y="667" class="t">resume = continue from last step</text>
+  <text x="398" y="689" class="s">AsyncPostgresSaver</text>
+
+  <rect x="702" y="600" width="320" height="110" rx="10" class="tbl"/>
+  <text x="718" y="625" class="lbl">sources + chunks (knowledge base)</text>
+  <text x="718" y="647" class="t">embedding vector(384) · HNSW cosine</text>
+  <text x="718" y="667" class="t">tsv tsvector (generated) · GIN</text>
+  <text x="718" y="689" class="s">unique (research_id, url): no duplicates</text>
+
+  <rect x="1042" y="600" width="296" height="110" rx="10" class="tbl"/>
+  <text x="1058" y="625" class="lbl">research_events</text>
+  <text x="1058" y="647" class="t">timeline · searches · sources</text>
+  <text x="1058" y="667" class="t">agent log · status</text>
+  <text x="1058" y="689" class="s">INSERT + pg_notify → LISTEN → SSE</text>
+
+  <rect x="62" y="728" width="620" height="126" rx="10" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="78" y="753" class="lbl">Hybrid retrieval (one SQL statement + local rerank)</text>
+  <text x="78" y="777" class="t">vector top-k (pgvector &lt;=&gt;)   ∪   full-text top-k (ts_rank_cd, OR-ed terms)</text>
+  <text x="78" y="799" class="t">→ Reciprocal Rank Fusion  →  cross-encoder rerank  →  top chunks</text>
+  <text x="78" y="823" class="s">Evidence is labelled [S&lt;source_id&gt;]; invalid ids are stripped, and the rest are</text>
+  <text x="78" y="840" class="s">renumbered 1..N. The Sources list is built from the DB, not by the LLM.</text>
+
+  <rect x="702" y="728" width="320" height="126" rx="10" class="tbl"/>
+  <text x="718" y="753" class="lbl">reports</text>
+  <text x="718" y="777" class="t">final markdown + numbered sources</text>
+
+  <rect x="1042" y="728" width="296" height="126" rx="10" class="tbl"/>
+  <text x="1058" y="753" class="lbl">llm_usage · search_cache</text>
+  <text x="1058" y="777" class="t">requests per model per day</text>
+  <text x="1058" y="799" class="t">exhausted flags (fallback)</text>
+  <text x="1058" y="821" class="t">Exa responses by query hash</text>
+
+  <!-- arrows to Postgres -->
+  <path d="M185,490 L185,543" class="edge" marker-start="url(#arr)"/>
+  <text x="195" y="521" class="lbl">jobs · checkpoints · LISTEN</text>
+  <path d="M705,490 L705,543" class="edge" marker-start="url(#arr)"/>
+  <text x="715" y="521" class="lbl">claim job · checkpoints · chunks · events</text>
+
+  <text x="40" y="910" class="s">Agent turns are decided in code (conditional edges), not by an LLM. That keeps a standard run to about 30 Gemini calls (~13 on the smart tier) and about 20 Exa searches.</text>
+</svg>
